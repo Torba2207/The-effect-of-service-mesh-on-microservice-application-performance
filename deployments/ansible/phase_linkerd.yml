@@ -26,7 +26,7 @@
       ansible.builtin.shell: kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.10.1/deploy/static/provider/baremetal/deploy.yaml
 
     - name: Wait for NGINX Ingress Controller to become ready
-      ansible.builtin.shell: kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
+      ansible.builtin.shell: kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=600s
 
     - name: Ensure NGINX Controller uses static NodePorts (30080 HTTP, 30443 HTTPS)
       ansible.builtin.shell: kubectl patch svc ingress-nginx-controller -n ingress-nginx --type='json' -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30080},{"op":"replace","path":"/spec/ports/1/nodePort","value":30443}]'
@@ -38,7 +38,7 @@
       ansible.builtin.shell: linkerd install | kubectl apply -f -
 
     - name: Verify Linkerd installation
-      ansible.builtin.command: linkerd check
+      ansible.builtin.command: linkerd check --wait 600s
 
     # Mesh the NGINX ingress controller so north-south (ingress->service) traffic also
     # carries mTLS, making it comparable to Istio's meshed ingress gateway. Only the
@@ -50,7 +50,7 @@
         -p '{{ {"spec": {"template": {"metadata": {"annotations": nginx_pod_annotations}}}} | to_json }}'
 
     - name: Wait for the meshed NGINX Ingress Controller to roll out
-      ansible.builtin.shell: kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=180s
+      ansible.builtin.shell: kubectl rollout status deployment/ingress-nginx-controller -n ingress-nginx --timeout=600s
 
     - name: Ensure thesis namespace exists with Linkerd injection annotation
       kubernetes.core.k8s:

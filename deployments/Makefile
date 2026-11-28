@@ -57,7 +57,7 @@ istio-mtls: istio
 	@echo "Enforcing mTLS in $(TEST_NS) (PeerAuthentication STRICT)..."
 	kubectl --context $(KUBECTX) apply -f $(ISTIO_PA)/peer-authentication-strict.yaml
 	@echo "Waiting for $(TEST_NS) deployments to become Available..."
-	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=300s
+	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=600s
 	@if [ "$(AI_MESH)" = 1 ]; then echo "Checking the AI host's last hop (expect mutual_tls)..."; $(AI_MESH_PLAY) -e ai_mesh_state=present -e ai_mesh=istio -e ai_mesh_expect=mutual_tls --tags verify; fi
 	@echo "mTLS mode: $$(kubectl --context $(KUBECTX) -n $(TEST_NS) get peerauthentication default -o jsonpath='{.spec.mtls.mode}')"
 	@$(AI_STATE)
@@ -70,7 +70,7 @@ istio-nomtls: istio
 	@echo "Disabling mTLS in $(TEST_NS) (PeerAuthentication DISABLE)..."
 	kubectl --context $(KUBECTX) apply -f $(ISTIO_PA)/peer-authentication-disable.yaml
 	@echo "Waiting for $(TEST_NS) deployments to become Available..."
-	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=300s
+	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=600s
 	@if [ "$(AI_MESH)" = 1 ]; then echo "Checking the AI host's last hop (expect none)..."; $(AI_MESH_PLAY) -e ai_mesh_state=present -e ai_mesh=istio -e ai_mesh_expect=none --tags verify; fi
 	@echo "mTLS mode: $$(kubectl --context $(KUBECTX) -n $(TEST_NS) get peerauthentication default -o jsonpath='{.spec.mtls.mode}')"
 	@$(AI_STATE)
@@ -89,7 +89,7 @@ linkerd-nomtls: set-context teardown clean
 	@echo "Deploying Linkerd with application ports bypassing the proxy (L-P)..."
 	ansible-playbook ansible/phase_linkerd.yml -i $(INVENTORY) -e linkerd_bypass=true
 	@echo "Waiting for $(TEST_NS) deployments to become Available..."
-	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=300s
+	kubectl --context $(KUBECTX) -n $(TEST_NS) wait --for=condition=Available deployment --all --timeout=600s
 	@if [ "$(AI_MESH)" = 1 ]; then echo "Joining the AI host to the Linkerd mesh (proxy bypass on the host too)..."; $(AI_MESH_PLAY) -e ai_mesh_state=present -e ai_mesh=linkerd -e linkerd_bypass=true; fi
 	@$(AI_STATE)
 	@echo "Bypass annotations on $(TEST_NS): $$(kubectl --context $(KUBECTX) get ns $(TEST_NS) -o jsonpath='{.metadata.annotations}')"

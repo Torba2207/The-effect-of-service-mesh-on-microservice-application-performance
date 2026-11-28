@@ -3,8 +3,14 @@
   hosts: workers
   gather_facts: false
   tasks:
-    - name: Prune containerd images
+    # Images are kept between deploys. Pruning them made every deploy pull the mesh images
+    # again from Docker Hub; a slow first pull (5.5-5.7 min) broke the then 300 s Available wait
+    # (Istio proxyv2, consul-dataplane), and the anonymous pull limit could stop a campaign.
+    # The cache only shortens pod start, it does not change what the runs measure. Disk is
+    # guarded by kubelet image GC (high threshold 85 %). Force a prune with -e prune_images=true.
+    - name: Prune containerd images (only with -e prune_images=true)
       ansible.builtin.command: crictl rmi --prune
+      when: prune_images | default(false) | bool
       ignore_errors: true
 
     - name: Truncate large pod logs

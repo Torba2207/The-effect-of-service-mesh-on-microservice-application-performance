@@ -77,8 +77,8 @@
     # pods start without a sidecar and the run would silently measure baseline.
     - name: Wait for the Consul server and the connect injector
       ansible.builtin.shell: |
-        kubectl -n {{ consul_ns }} rollout status statefulset/consul-server --timeout=300s
-        kubectl -n {{ consul_ns }} rollout status deployment/consul-connect-injector --timeout=300s
+        kubectl -n {{ consul_ns }} rollout status statefulset/consul-server --timeout=600s
+        kubectl -n {{ consul_ns }} rollout status deployment/consul-connect-injector --timeout=600s
       changed_when: false
 
     - name: Make all mesh traffic HTTP (ProxyDefaults)
@@ -131,7 +131,7 @@
 
     - name: Wait for the application deployments
       ansible.builtin.command: >
-        kubectl -n {{ test_ns }} wait --for=condition=Available deployment --all --timeout=300s
+        kubectl -n {{ test_ns }} wait --for=condition=Available deployment --all --timeout=600s
       changed_when: false
 
     - name: Resolve the API Gateway NodePort
