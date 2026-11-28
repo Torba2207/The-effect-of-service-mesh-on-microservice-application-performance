@@ -39,9 +39,10 @@ const VID = open(VID_PATH, 'b');
 // Per-level target rates (requests/second) per scenario. STD and video match Phase A exactly.
 //                            low  med  high
 const RATES = {
-  // STD: one step below Phase A's levels (all run at once here; ~13-14 of 24 worker cores at high)
+  // STD: at or below Phase A's levels (all run at once here). Calibrated 28.11.2026: at high the
+  // worker nodes ran at 46-72 % CPU; fibonacci at 150 was throttled 28-41 %, so it matches Phase A.
   permutation_generate:  { low: 50,  med: 100, high: 150 }, // S1  STD
-  fibonacci_calculate:   { low: 50,  med: 100, high: 150 }, // S1  STD
+  fibonacci_calculate:   { low: 40,  med: 80,  high: 120 }, // S1  STD
   integration_calculate: { low: 100, med: 200, high: 400 }, // S1  STD
   filters_apply_image:   { low: 50,  med: 100, high: 150 }, // S1  STD (multipart)
   differential_solve:    { low: 100, med: 200, high: 400 }, // S2-int STD (chains -> Integration)
