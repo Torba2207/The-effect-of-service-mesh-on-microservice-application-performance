@@ -18,8 +18,8 @@
 #                (default: baseline, or <mesh>_mtls / <mesh>_nomtls — same labels as Phase B)
 #   -N N         fibonacci work-unit size n                                     (default: 20000)
 #   -R "L M H"   req/s for the low, med and high levels, for every service. Defaults:
-#                permutation "100 200 300", fibonacci "50 100 150", integration and
-#                differential "200 400 800", digital "60 120 180", video "6 12 18",
+#                permutation "100 200 300", fibonacci "40 80 120", integration and
+#                differential "200 400 800", digital "50 100 150", video "6 12 18",
 #                ai / permutation_ai / digital_ai "3 6 12"
 #   -u URL       full ingress base URL; required for istio and consul, whose gateway NodePort is
 #                dynamic (consul: the API Gateway, `make consul` prints it)
