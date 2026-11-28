@@ -39,7 +39,7 @@ AI_MESH_SUFFIX = "_aimesh"
 # Phase A scenario keys (loadGenTests/phaseA/phaseA_Data.sh) and their default -R rates
 # (DEFAULT_RATES there; keep the two in sync).
 SCENARIOS = {
-    "digital": "60 120 180", "fibonacci": "50 100 150", "integration": "200 400 800",
+    "digital": "50 100 150", "fibonacci": "40 80 120", "integration": "200 400 800",
     "permutation": "100 200 300",
     "video": "6 12 18", "ai": "3 6 12",
     "differential": "200 400 800",
