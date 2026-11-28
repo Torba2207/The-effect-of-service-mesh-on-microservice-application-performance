@@ -5,7 +5,7 @@
 //   LEVEL           low | med | high           (default low)
 //   DURATION        steady/warmup length        (default 120s)
 //   FIB_N           work-unit size (n)          (default 3000; the Core passes -N, default 20000)
-//   RATE_LOW/MED/HIGH  per-level arrival rate, req/s (default 50 / 100 / 150; the Core's -R sets them)
+//   RATE_LOW/MED/HIGH  per-level arrival rate, req/s (default 40 / 80 / 120; the Core's -R sets them)
 //   K6_SUMMARY_OUT  per-scenario JSON out path  (default phaseA_summary.json)
 
 import http from 'k6/http';
@@ -20,12 +20,13 @@ const SUMMARY_OUT = __ENV.K6_SUMMARY_OUT || 'phaseA_summary.json';
 
 if (!BASE) { throw new Error('BASE_URL env is required'); }
 
-// Isolated target rates for fibonacci_calculate (~25/50/75 % of the 3x500m CPU limit at n=20000,
-// 7.5m CPU per request, measured 11.2026)
+// Isolated target rates for fibonacci_calculate at n=20000 (~7.2m CPU per request). Calibrated
+// 28.11.2026: 150 req/s already throttled the pods 30-52 % of CFS periods (p99 2-2.7 s), so high
+// stops at 120 (~60 % of the 3x500m limit on average; the CPU use is bursty).
 const RATES = {
-  fibonacci_calculate: { low:  parseInt(__ENV.RATE_LOW  || '50', 10),
-    med:  parseInt(__ENV.RATE_MED  || '100', 10),
-    high: parseInt(__ENV.RATE_HIGH || '150', 10) }
+  fibonacci_calculate: { low:  parseInt(__ENV.RATE_LOW  || '40', 10),
+    med:  parseInt(__ENV.RATE_MED  || '80', 10),
+    high: parseInt(__ENV.RATE_HIGH || '120', 10) }
 };
 
 const SCENARIOS = ['fibonacci_calculate'];
