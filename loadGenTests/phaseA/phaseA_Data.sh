@@ -39,7 +39,7 @@ case "$SERVICE_ARG" in
     SERVICE_DIR="DigitalFiltersService"
     SERVICE_SLUG="digital_filters"
     JS_FILE="filters-test.js"
-    DEFAULT_RATES="60 120 180"
+    DEFAULT_RATES="50 100 150"
     HAS_ASSETS="true"
     ASSET_FILE="filter_input_128.png"
     K6_EXTRA_ENV="IMG_PATH=assets/filter_input_128.png"
@@ -49,7 +49,7 @@ case "$SERVICE_ARG" in
     SERVICE_DIR="FibonacciService"
     SERVICE_SLUG="fibonacci"
     JS_FILE="fibonacci-test.js"
-    DEFAULT_RATES="50 100 150"
+    DEFAULT_RATES="40 80 120"
     K6_EXTRA_ENV="FIB_N=$FIB_N"
     PREFLIGHT_CMD="curl -s -m 8 -X POST -H 'Content-Type: application/json' -d '{\"n\":10}' -o /dev/null -w '   api -> http=%{http_code}\n' \"\$URL/api/fibonacci/calculate\""
     ;;
