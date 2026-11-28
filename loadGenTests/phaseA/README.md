@@ -252,9 +252,9 @@ Service has no endpoints. Everything else runs entirely in the cluster.
 | `-s` key | Endpoint | Type | k6 script | Work unit | Rates low / med / high (req/s) | `-R` |
 |----------|----------|------|-----------|-----------|-------------------------------|------|
 | `permutation` | `POST /api/permutation/generate` | S1 | `PermutationService/permutation-test.js` | set `[1..7]` (5040 permutations) | 100 / 200 / 300 | yes |
-| `fibonacci` | `POST /api/fibonacci/calculate` | S1 | `FibonacciService/fibonacci-test.js` | `n` from `-N` (default 20000) | 50 / 100 / 150 | yes |
+| `fibonacci` | `POST /api/fibonacci/calculate` | S1 | `FibonacciService/fibonacci-test.js` | `n` from `-N` (default 20000) | 40 / 80 / 120 | yes |
 | `integration` | `POST /api/integration/calculate` | S1 | `IntegrationService/integration-test.js` | `x^2` on [0,1], 20000 steps | 200 / 400 / 800 | yes |
-| `digital` | `POST /api/filters/apply-image` | S1 | `DigitalFiltersService/filters-test.js` | fixed 128×128 PNG, `blur` | 60 / 120 / 180 | yes |
+| `digital` | `POST /api/filters/apply-image` | S1 | `DigitalFiltersService/filters-test.js` | fixed 128×128 PNG, `blur` | 50 / 100 / 150 | yes |
 | `video` | `POST /api/video/compress` | S1 | `VideoService/video-test.js` | fixed 360p / 1 s MP4 | 6 / 12 / 18 | yes |
 | `ai` | `POST /api/Ai/generate` | S1 | `AiService/ai-test.js` | seeded prompt: 10 numbers, seed 42 | 3 / 6 / 12 | yes |
 | `permutation_ai` | `POST /api/permutation/generate-from-ai` | S2-ext | `PermutationService/permutation-ai-test.js` | AI returns a 7-element set (seed 42), then permuted | 3 / 6 / 12 | yes |
@@ -265,10 +265,14 @@ Service has no endpoints. Everything else runs entirely in the cluster.
 integration, digital and differential ran at 25 / 50 / 100 req/s; the November 2026 matrix showed
 that even "high" used at most half of a service's CPU limit (fibonacci 50 %, filters 41 %,
 permutation 23 %, integration and differential ~7 % of 3 × 500m) and latency did not rise with load,
-so the three levels were one operating point. The new rates aim at ~25 / 50 / 75 % of the CPU limit
-from the measured CPU per request (fibonacci 7.5m, filters 6.1m, permutation 3.5m); integration and
-differential stop at 800 req/s (~50 %), beyond which the ingress and the proxies, not the service,
-would be the bottleneck. Video and the AI scenarios are unchanged: video already shows rising tail
+so the three levels were one operating point. The new rates were sized from the measured CPU per
+request (fibonacci ~7.2m, filters ~6.2m, permutation ~3.4m, integration ~0.9m) and calibrated on
+28.11.2026 on the flat network (1 rep at high, baseline / L-S / I-S): the first proposal of
+fibonacci 150 and filters 180 req/s throttled the pods in 26-57 % of CFS periods (CPU use is
+bursty, so ~70 % average already saturates 3 × 500m) with p95 of hundreds of ms, so they stop at
+120 and 150. Permutation 300 and integration / differential 800 held 99-100 % of the target with
+p95 mostly below 6 ms; integration and differential stop at 800 because beyond it the ingress and
+the proxies, not the service, would be the bottleneck. Video and the AI scenarios are unchanged: video already shows rising tail
 latency at 18 req/s, the AI host is GPU-bound near 12-13 req/s. Results at the old rates are not
 comparable with the new ones (`measurements_11_11_26/`).
 
@@ -325,9 +329,9 @@ script still prints `DONE`.
 
 #### `-N N` — Fibonacci work-unit size
 Positive integer. Default `20000`. Only affects `-s fibonacci`; accepted and ignored for the others.
-The computation is O(n²), so `n` sets per-request CPU cost. 20000 costs ~7.5m CPU per request (measured
-11.2026), so the default 50 / 100 / 150 req/s use ~25 / 50 / 75 % of the pods' 1.5-core budget;
-`n ≥ 30000` saturates the CPU limit and masks mesh overhead. The
+The computation is O(n²), so `n` sets per-request CPU cost. 20000 costs ~7.2m CPU per request (measured
+11.2026); the default 40 / 80 / 120 req/s stay below the pods' 1.5-core budget, 150 req/s already
+saturated it (calibration 28.11.2026). `n ≥ 30000` saturates the CPU limit and masks mesh overhead. The
 value is expanded on the workstation and sent to k6 as a literal.
 
 ```bash
