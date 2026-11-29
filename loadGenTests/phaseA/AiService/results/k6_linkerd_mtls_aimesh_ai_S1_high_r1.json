@@ -1,0 +1,19 @@
+{
+  "level": "high",
+  "duration": "120s",
+  "include_ai": true,
+  "scenarios": {
+    "ai_generate": {
+      "rps_target": 12,
+      "reqs": 1440,
+      "fail_rate": 0,
+      "wrong_answer_rate": 0,
+      "lat_avg_ms": 712.3673477923609,
+      "lat_p50_ms": 711.0182665,
+      "lat_p90_ms": 724.6919254999999,
+      "lat_p95_ms": 730.64355005,
+      "lat_p99_ms": 749.2873585899998,
+      "lat_max_ms": 764.466094
+    }
+  }
+}
