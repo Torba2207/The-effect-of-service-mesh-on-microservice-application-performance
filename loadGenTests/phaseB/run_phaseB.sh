@@ -123,13 +123,26 @@ echo "[preflight] k6 on lg..."
 lg_sh 'command -v k6 >/dev/null' || { echo "k6 missing on lg"; exit 1; }
 echo "[preflight] kube context..."
 kubectl --context "$CTX" get ns thesis-test >/dev/null || { echo "kube context unreachable"; exit 1; }
+# Each smoke request must answer 200 within 30 s, retried every 3 s (nginx can still be reloading
+# the ingress right after `make baseline`); anything else stops the run before the first warm-up.
+smoke() {   # label, then the curl arguments
+  local label="$1" out deadline=$((SECONDS + 30)); shift
+  while :; do
+    out="$(curl -s -o /dev/null -w '%{http_code}' "$@" 2>/dev/null)" || true
+    echo "  $label -> http=$out"
+    [ "$out" = 200 ] && return 0
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 3
+  done
+}
 echo "[preflight] target URL..."
-curl -s -m 8 -o /dev/null -w '  ingress -> http=%{http_code}\n' -X POST "$URL/api/permutation/generate" \
-  -H 'Content-Type: application/json' -d '{"set":[1,2,3]}' || true
+smoke ingress -m 8 -X POST "$URL/api/permutation/generate" -H 'Content-Type: application/json' -d '{"set":[1,2,3]}' ||
+  { echo "ERROR: the ingress gave no HTTP 200 within 30 s; check the deployment and -u/-n"; exit 1; }
 if [ "$INCLUDE_AI" = "true" ]; then
   echo "[preflight] AI host..."
   [ -n "$AI_EP" ] || { echo "ERROR: thesis-test/ai-service has no AI host ($AI_MODE mode); external: kubectl apply -f deployments/k8s/ai-service/ai-service-external.yaml, mesh: re-run make <target> AI_MESH=1"; exit 1; }
-  curl -s -m 10 -o /dev/null -w "  ai-service ($AI_EP, $AI_MODE) via ingress -> http=%{http_code}\n" "$URL/api/Ai/health" || true
+  smoke "ai-service ($AI_EP, $AI_MODE) via ingress" -m 10 "$URL/api/Ai/health" ||
+    { echo "ERROR: /api/Ai/health gave no HTTP 200 within 30 s; is the AI host up (and in the mesh, if AI_MESH=1)?"; exit 1; }
 fi
 
 # --- sync assets + script to lg ---
