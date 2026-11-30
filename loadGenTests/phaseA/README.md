@@ -414,6 +414,14 @@ and Linkerd). Default `10.29.20.113`; any worker node works.
 
 ### Timing of each run
 
+#### `-P PRIME` — one-off priming
+k6 duration in `s` or `m`, or `0` to disable. Default `120s`. Drives the first level once, before
+the first run's own warm-up, with all data discarded. Right after a deploy the pods are cold, and the
+per-run warm-up alone was not enough: in the 28-30.11 campaigns every first run (low r1) had single
+requests of 60-900 ms, p99 up to 18x that of the other repetitions (baseline fibonacci 280 ms vs
+16 ms) and baseline fibonacci missed 2.4 % of its requests. r1 of med and high, which follow the
+low runs, were clean, so one priming per invocation is enough. Costs 2 min per invocation.
+
 #### `-W WARMUP` — warm-up duration
 k6 duration string. Default `30s`. Drives the target rate with all data discarded, so JIT, connection
 pools and sidecars reach steady state before measuring.
@@ -440,7 +448,8 @@ Integer seconds. Default `30`. Idle time after each measured window, before metr
 3. **Syncs** the k6 script, plus its asset if any, to `lg:/root/thesis-tests/phaseA/`.
 4. **Opens a Prometheus port-forward** to `svc/cluster-monitor-kube-prome-prometheus`; it is
    health-checked and restarted between runs if it dies.
-5. **For every level, for every repetition:**
+5. **Priming** (`-P`, once): k6 at the first level for 120 s, discarded.
+6. **For every level, for every repetition:**
    1. warm-up (discarded);
    2. steady window, recording UTC start and end; k6 stdout goes to `k6_<run_id>.log`;
    3. fetch the per-scenario k6 summary to `k6_<run_id>.json`;
@@ -448,7 +457,7 @@ Integer seconds. Default `30`. Idle time after each measured window, before metr
    5. `collect_metrics.py` appends this run's rows to the master CSV;
    6. `extract_timeseries.py` appends this run's CPU/RAM curves **immediately** — Prometheus keeps
       only 1 h of data on tmpfs, so extracting at the end of a 1.75 h campaign would lose the first runs.
-6. **Exits**, killing the port-forward and deleting the temp SSH key (also on Ctrl+C or error).
+7. **Exits**, killing the port-forward and deleting the temp SSH key (also on Ctrl+C or error).
 
 A failing k6 run does not stop the campaign: that run's rows come out empty or partial, and the loop
 continues. Check the output before moving to the next configuration.
