@@ -1,0 +1,18 @@
+{
+  "level": "high",
+  "duration": "120s",
+  "include_ai": false,
+  "scenarios": {
+    "filters_apply_image": {
+      "rps_target": 150,
+      "reqs": 18001,
+      "fail_rate": 0,
+      "lat_avg_ms": 7.8007903440363995,
+      "lat_p50_ms": 7.579306,
+      "lat_p90_ms": 8.732706,
+      "lat_p95_ms": 9.076817,
+      "lat_p99_ms": 9.697819,
+      "lat_max_ms": 42.38878
+    }
+  }
+}
