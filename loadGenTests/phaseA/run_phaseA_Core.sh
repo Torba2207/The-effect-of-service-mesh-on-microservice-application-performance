@@ -102,10 +102,9 @@ source "$COMMON/lg_local.sh"
 #   -W 30          warm-up rejected (30 ms) but its output is discarded -> runs measured with no warm-up.
 #   -r abc / -r 0  `seq` yields nothing -> zero runs, yet the script still prints DONE.
 #   -C abc         `sleep` fails under set -e -> aborts after the first measured run, before its metrics.
-#   -n bad IP      wrong default URL; preflight prints http=000 but continues -> 100% failed runs.
+#   -n bad IP      wrong default URL -> now caught: the preflight smoke request must get HTTP 200.
 #   Planned checks: levels only low|med|high without duplicates; REPS integer >= 1; WARMUP/STEADY a
 #   k6 duration WITH a unit and >= 1s; COOLDOWN integer >= 0; NODE_IP IPv4; URL starts http(s)://.
-#   Open decision: make a non-200 preflight smoke request fatal (it currently only prints the code).
 while getopts "s:m:t:c:N:R:u:n:l:r:P:W:S:C:" opt; do
   case "$opt" in
     s) SERVICE_NAME="$OPTARG" ;;
@@ -332,7 +331,21 @@ if [ "$USES_AI" = "true" ]; then
 fi
 
 echo "[preflight] target URL..."
-eval "$PREFLIGHT_CMD" || true
+# The smoke request must answer 200 within 30 s, retried every 3 s. Right after `make baseline`
+# nginx can still be reloading the ingress and answer 404 for a few seconds; anything that does
+# not recover in 30 s (wrong -u/-n, route missing, service down) stops the run here instead of
+# filling the CSV with failed requests.
+preflight_smoke() {
+  local out deadline=$((SECONDS + 30))
+  while :; do
+    out="$(eval "$PREFLIGHT_CMD" 2>&1)" || true
+    echo "$out"
+    case "$out" in *"http=200"*) return 0 ;; esac
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 3
+  done
+}
+preflight_smoke || { echo "ERROR: the smoke request got no HTTP 200 within 30 s (last answer above); check the deployment and -u/-n"; exit 1; }
 
 # --- 4. Sync Files ---
 echo "[sync] copying $JS_FILE to lg:$LG_DIR ..."
