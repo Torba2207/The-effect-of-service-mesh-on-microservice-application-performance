@@ -26,7 +26,8 @@
 #   -n NODE_IP   worker node behind the default URL http://<node>:30080         (default: 10.29.20.113)
 #   -l "LEVELS"  space-separated load levels                                    (default: "low med high")
 #   -r REPS      repetitions per level                                          (default: 10)
-#   -W WARMUP    warm-up duration, discarded                                    (default: 30s)
+#   -P PRIME     one-off priming before the first run, discarded; 0 disables    (default: 120s)
+#   -W WARMUP    warm-up duration before every run, discarded                   (default: 30s)
 #   -S STEADY    steady (measured) duration                                     (default: 120s)
 #   -C SECONDS   cooldown between runs                                          (default: 30)
 #
@@ -71,6 +72,7 @@ NODE_IP="10.29.20.113"
 URL=""
 LEVELS="low med high"
 REPS=10
+PRIME="120s"
 WARMUP="30s"
 STEADY="120s"
 COOLDOWN=30
@@ -104,7 +106,7 @@ source "$COMMON/lg_local.sh"
 #   Planned checks: levels only low|med|high without duplicates; REPS integer >= 1; WARMUP/STEADY a
 #   k6 duration WITH a unit and >= 1s; COOLDOWN integer >= 0; NODE_IP IPv4; URL starts http(s)://.
 #   Open decision: make a non-200 preflight smoke request fatal (it currently only prints the code).
-while getopts "s:m:t:c:N:R:u:n:l:r:W:S:C:" opt; do
+while getopts "s:m:t:c:N:R:u:n:l:r:P:W:S:C:" opt; do
   case "$opt" in
     s) SERVICE_NAME="$OPTARG" ;;
     m) MESH="$OPTARG" ;;
@@ -116,6 +118,7 @@ while getopts "s:m:t:c:N:R:u:n:l:r:W:S:C:" opt; do
     n) NODE_IP="$OPTARG" ;;
     l) LEVELS="$OPTARG" ;;
     r) REPS="$OPTARG" ;;
+    P) PRIME="$OPTARG" ;;
     W) WARMUP="$OPTARG" ;;
     S) STEADY="$OPTARG" ;;
     C) COOLDOWN="$OPTARG" ;;
@@ -160,6 +163,7 @@ fi
 [[ "$CONFIG_LABEL" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "ERROR: -c may contain letters, digits, '_' and '-' only (it becomes part of run_id and a filename)"; exit 1; }
 
 [[ "$FIB_N" =~ ^[1-9][0-9]*$ ]] || { echo "ERROR: -N must be a positive integer"; exit 1; }
+[[ "$PRIME" =~ ^(0|[1-9][0-9]*(s|m))$ ]] || { echo "ERROR: -P must be 0 or a k6 duration in s or m (e.g. 120s, 2m)"; exit 1; }
 
 if [ "$MESH" = "istio" ] && [ -z "$URL" ]; then
   echo "ERROR: -m istio requires -u; the Envoy gateway NodePort changes on every install. Resolve it with:"
@@ -253,7 +257,7 @@ echo " Results: $CSV"
 [ "$LG_LOCAL" = 1 ] && echo " Runner: on lg (k6 local)" || echo " Runner: workstation (k6 on lg over SSH)"
 echo "------------------------------------------------------------"
 echo " Load Levels: [$LEVELS] | Repetitions:$REPS"
-echo " Warmup: $WARMUP | Measurement: $STEADY | Cooldown:${COOLDOWN}s"
+echo " Priming: $PRIME (once) | Warmup: $WARMUP | Measurement: $STEADY | Cooldown:${COOLDOWN}s"
 echo "============================================================"
 
 # --- 3. SSH Setup & Preflight ---
@@ -393,6 +397,18 @@ run_one() {
   python3 "$COMMON/extract_timeseries.py" --prom "$PROM_LOCAL" --master "$CSV" \
     --run-id "$run_id" --append --out "$RESULTS/timeseries_${CONFIG}.csv" --step 10 >/dev/null 2>&1 || true
 }
+
+# One-off priming at the first level, before the first run's own warm-up. Right after a deploy the
+# pods are cold, and the 30 s warm-up was not enough: on 28-30.11 every first run (low r1) had
+# requests of 60-900 ms, p99 up to 18x the other reps, and baseline fibonacci missed 2.4 % of its
+# requests. Later runs (and r1 of med/high) were clean, so this is needed once per invocation.
+if [ "$PRIME" != 0 ]; then
+  read -r PRIME_LEVEL _ <<< "$LEVELS"
+  echo "---- priming: $PRIME at $PRIME_LEVEL (discarded) ----"
+  lg_sh \
+    "cd $LG_DIR && $K6_ENV LEVEL=$PRIME_LEVEL DURATION=$PRIME K6_SUMMARY_OUT=/tmp/prime.json k6 run --quiet $JS_FILE" \
+    >/dev/null 2>&1 || true
+fi
 
 for level in $LEVELS; do
   for rep in $(seq 1 "$REPS"); do
