@@ -42,3 +42,14 @@
         - "{{ app_dir }}/video-service/video-service-service.yaml"
         - "{{ app_dir }}/ai-service/ai-service-external.yaml"
         - "{{ app_dir }}/ingress/main-ingress-nginx.yaml"
+
+    # The shared ingress manifest routes to the Service ClusterIP (service-upstream: "true"), which
+    # Linkerd needs: its proxy in the nginx pod then balances per request. Without a proxy that left
+    # baseline balancing per CONNECTION (IPVS rr behind the ClusterIP, nginx keepalive pinning each
+    # connection to one pod): traffic split 39/33/28 % and a p99 2-5x the meshes' at high
+    # (28-30.11). Baseline gets the ingress-nginx default instead: nginx balances every request
+    # itself over the pod endpoints (round_robin), as a production ingress does.
+    - name: "Baseline: nginx balances per request over pod endpoints (service-upstream off)"
+      ansible.builtin.command: >
+        kubectl -n {{ test_ns }} annotate ingress main-ingress --overwrite
+        nginx.ingress.kubernetes.io/service-upstream=false
