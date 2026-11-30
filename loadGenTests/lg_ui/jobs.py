@@ -95,9 +95,13 @@ def lock_busy(lock_path):
 def repo_changes(repo):
     """`git status --porcelain` of the clone: empty when clean. lg_campaign.sh refuses to start on
     a clone with changes - typically the partial results of a stopped campaign - so the worker
-    holds campaign jobs instead of letting each of them fail at once."""
+    holds campaign jobs instead of letting each of them fail at once.
+
+    --no-optional-locks: a plain `git status` takes .git/index.lock to refresh the index. The page
+    polls /api/jobs every 2 s, and on 30.11 one poll held the lock just as lg_campaign.sh ran
+    `git add`, so a finished campaign's results were left uncommitted and the queue stopped."""
     try:
-        result = subprocess.run(["git", "-C", str(repo), "status", "--porcelain"],
+        result = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), "status", "--porcelain"],
                                 capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         return ""
