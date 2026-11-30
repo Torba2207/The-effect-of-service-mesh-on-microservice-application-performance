@@ -26,7 +26,8 @@
 #   -n NODE_IP   worker node IP for NodePort ingress     (default 10.29.20.113)
 #   -l "LEVELS"  space-separated levels                  (default "low med high")
 #   -r REPS      repetitions per level                   (default 10)
-#   -W WARMUP    warm-up duration                        (default 30s)
+#   -P PRIME     one-off priming before the first run, discarded; 0 disables (default 120s)
+#   -W WARMUP    warm-up duration before every run       (default 30s)
 #   -S STEADY    steady (measured) duration              (default 120s)
 #   -C COOLDOWN  cooldown seconds between runs           (default 30)
 #   -N N         Fibonacci work unit n                   (default 20000, same as Phase A)
@@ -62,19 +63,20 @@ fi
 
 # --- defaults ---
 NODE_IP="10.29.20.113"; URL=""; LEVELS="low med high"; REPS=10
-WARMUP="30s"; STEADY="120s"; COOLDOWN=30; INCLUDE_AI="true"; FIB_N=20000
+PRIME="120s"; WARMUP="30s"; STEADY="120s"; COOLDOWN=30; INCLUDE_AI="true"; FIB_N=20000
 CONFIG=""; MESH=""; MTLS=""
 
-while getopts "c:m:t:u:n:l:r:W:S:C:N:X" opt; do
+while getopts "c:m:t:u:n:l:r:P:W:S:C:N:X" opt; do
   case "$opt" in
     c) CONFIG="$OPTARG" ;; m) MESH="$OPTARG" ;; t) MTLS="$OPTARG" ;;
     u) URL="$OPTARG" ;; n) NODE_IP="$OPTARG" ;; l) LEVELS="$OPTARG" ;;
-    r) REPS="$OPTARG" ;; W) WARMUP="$OPTARG" ;; S) STEADY="$OPTARG" ;;
+    r) REPS="$OPTARG" ;; P) PRIME="$OPTARG" ;; W) WARMUP="$OPTARG" ;; S) STEADY="$OPTARG" ;;
     C) COOLDOWN="$OPTARG" ;; N) FIB_N="$OPTARG" ;; X) INCLUDE_AI="false" ;;
     *) echo "bad option"; exit 2 ;;
   esac
 done
 [ -z "$CONFIG" ] || [ -z "$MESH" ] || [ -z "$MTLS" ] && { echo "ERROR: -c -m -t are required"; exit 2; }
+[[ "$PRIME" =~ ^(0|[1-9][0-9]*(s|m))$ ]] || { echo "ERROR: -P must be 0 or a k6 duration in s or m (e.g. 120s, 2m)"; exit 2; }
 case "$MESH:$MTLS" in
   baseline:na|istio:on|istio:off|linkerd:on|linkerd:off|consul:on) ;;
   consul:*) echo "ERROR: -m consul takes -t on only (mTLS is always on in Consul)"; exit 2 ;;
@@ -109,7 +111,7 @@ CSV="$RESULTS/master.csv"
 
 echo "============================================================"
 echo " Phase B :: config=$CONFIG mesh=$MESH mtls=$MTLS"
-echo " URL=$URL  levels=[$LEVELS] reps=$REPS  warmup=$WARMUP steady=$STEADY cooldown=${COOLDOWN}s"
+echo " URL=$URL  levels=[$LEVELS] reps=$REPS  priming=$PRIME (once) warmup=$WARMUP steady=$STEADY cooldown=${COOLDOWN}s"
 echo " AI=$INCLUDE_AI${AI_MODE:+ (host $AI_MODE: $AI_EP)}  fibonacci n=$FIB_N"
 echo " Results: $CSV"
 [ "$LG_LOCAL" = 1 ] && echo " Runner: on lg (k6 local)" || echo " Runner: workstation (k6 on lg over SSH)"
@@ -190,6 +192,17 @@ run_one() {
   python3 "$HERE/../common/extract_timeseries.py" --prom "$PROM_LOCAL" --master "$CSV" \
     --run-id "$run_id" --append --out "$RESULTS/timeseries_${CONFIG}.csv" --step 10 >/dev/null 2>&1 || true
 }
+
+# One-off priming at the first level, before the first run's own warm-up: right after a deploy
+# the pods are cold and the 30 s warm-up was not enough (Phase A, 28-30.11: every low r1 had
+# 60-900 ms requests and p99 up to 18x the other reps). See phaseA/run_phaseA_Core.sh.
+if [ "$PRIME" != 0 ]; then
+  read -r PRIME_LEVEL _ <<< "$LEVELS"
+  echo "---- priming: $PRIME at $PRIME_LEVEL (discarded) ----"
+  lg_sh \
+    "cd $LG_DIR && $K6_ENV LEVEL=$PRIME_LEVEL DURATION=$PRIME K6_SUMMARY_OUT=/tmp/prime.json k6 run --quiet aggregate.js" \
+    >/dev/null 2>&1 || true
+fi
 
 for level in $LEVELS; do
   for rep in $(seq 1 "$REPS"); do
