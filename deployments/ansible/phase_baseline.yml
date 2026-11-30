@@ -53,3 +53,24 @@
       ansible.builtin.command: >
         kubectl -n {{ test_ns }} annotate ingress main-ingress --overwrite
         nginx.ingress.kubernetes.io/service-upstream=false
+
+    # The annotation makes nginx reload; until it has, and until the pods are ready, the ingress
+    # answers 404/503 (a runner's smoke request right after `make baseline` got 404 three times on
+    # 30.11). Finish the deploy only once the routes answer, as the mesh deploys effectively do.
+    - name: Wait for the application deployments
+      ansible.builtin.command: kubectl -n {{ test_ns }} wait --for=condition=Available deployment --all --timeout=600s
+      changed_when: false
+
+    - name: Wait until the ingress routes answer 200
+      ansible.builtin.shell: |
+        base="http://{{ hostvars[groups['workers'][-1]].ansible_host }}:30080"
+        for i in $(seq 1 60); do
+          f=$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$base/api/filters/available")
+          b=$(curl -s -m 5 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"n":10}' "$base/api/fibonacci/calculate")
+          [ "$f" = 200 ] && [ "$b" = 200 ] && { echo "routes ready after $((i * 2)) s"; exit 0; }
+          sleep 2
+        done
+        echo "ingress routes not ready after 120 s: filters=$f fibonacci=$b"; exit 1
+      args:
+        executable: /bin/bash
+      changed_when: false
