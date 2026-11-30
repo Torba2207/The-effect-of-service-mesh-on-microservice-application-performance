@@ -1,0 +1,18 @@
+{
+  "level": "high",
+  "duration": "120s",
+  "include_ai": false,
+  "scenarios": {
+    "fibonacci_calculate": {
+      "rps_target": 120,
+      "reqs": 14400,
+      "fail_rate": 0,
+      "lat_avg_ms": 10.29433590055558,
+      "lat_p50_ms": 8.978083,
+      "lat_p90_ms": 11.384960300000001,
+      "lat_p95_ms": 15.010430449999985,
+      "lat_p99_ms": 35.164776040000014,
+      "lat_max_ms": 64.914821
+    }
+  }
+}
