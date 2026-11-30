@@ -44,8 +44,8 @@ API Gateway routes only to services in the Consul catalog, so `/api/Ai` exists o
 in the mesh. The page refuses those jobs otherwise; the S2-ext scenarios (`permutation_ai`,
 `digital_ai`) and the in-cluster ones work either way.
 
-The duration shown is an estimate: levels × reps × (warm-up + steady + cooldown), plus ~10 min for
-a deploy.
+The duration shown is an estimate: 2 min of one-off priming (the runners' `-P`), plus
+levels × reps × (warm-up + steady + cooldown), plus ~10 min for a deploy.
 
 ## Queue and states
 
