@@ -155,7 +155,8 @@ scalars and time-series. It does **not** switch the cluster — deploy the targe
 | `-n NODE_IP` | worker node IP for the default NodePort URL | `10.29.20.113` |
 | `-l "LEVELS"` | space-separated load levels | `"low med high"` |
 | `-r REPS` | repetitions per level | `10` |
-| `-W WARMUP` | warm-up duration (discarded) | `30s` |
+| `-P PRIME` | one-off priming at the first level before the first run, discarded; `0` disables (see Phase A README, `-P`) | `120s` |
+| `-W WARMUP` | warm-up duration before every run (discarded) | `30s` |
 | `-S STEADY` | steady (measured) duration | `120s` |
 | `-C COOLDOWN` | cooldown seconds between runs | `30` |
 | `-N N` | Fibonacci work unit `n` (positive integer) | `20000` |
@@ -169,7 +170,9 @@ scalars and time-series. It does **not** switch the cluster — deploy the targe
 3. **Prometheus port-forward** — opens `svc/cluster-monitor-kube-prome-prometheus 9090:9090`
    in the background. `ensure_pf()` health-checks `/-/ready` and restarts it if it dies; a `trap`
    kills it on exit.
-4. **Run loop** — for every `level` in `-l`, every `rep` 1..`-r`, calls `run_one`:
+4. **Priming** — once, `aggregate.js` at the first level for `-P` (120 s), output discarded: right
+   after a deploy the pods are cold and the per-run warm-up alone left the first run with outliers.
+5. **Run loop** — for every `level` in `-l`, every `rep` 1..`-r`, calls `run_one`:
    - **Warm-up:** run `aggregate.js` for `-W` (30 s), output discarded — warms JIT, fills HTTP
      connection pools, lets sidecars reach steady CPU.
    - **Steady (measured):** record UTC `start`, run `aggregate.js` for `-S` (120 s) writing the
@@ -183,7 +186,7 @@ scalars and time-series. It does **not** switch the cluster — deploy the targe
      time-series for this run into `results/timeseries_<config>.csv` **immediately**. This is
      per-run on purpose: Prometheus retention here is only **1 h on tmpfs**, so an end-of-campaign
      extraction would already have lost the first runs.
-5. **Done** — prints the CSV paths. `run_id` format is `<config>_<level>_r<rep>`.
+6. **Done** — prints the CSV paths. `run_id` format is `<config>_<level>_r<rep>`.
 
 ### Fixed environment (top of the script)
 SSH key + opts, `LG_IP=10.29.20.130`, `LG_DIR=/root/thesis-tests/phaseB`,
