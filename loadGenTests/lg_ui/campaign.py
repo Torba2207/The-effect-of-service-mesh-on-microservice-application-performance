@@ -52,6 +52,7 @@ DEFAULTS = {"levels": LEVELS, "reps": 10, "warmup": "30s", "steady": "120s", "co
 
 SELFTEST_SECONDS = 60
 DEPLOY_ESTIMATE_S = 600           # a make target tears down, cleans and installs: ~5-10 min
+PRIME_S = 120   # the runners' one-off priming before the first run (-P, default 120s)
 
 DURATION_RE = re.compile(r"([1-9][0-9]*)(s|m)")
 LABEL_RE = re.compile(r"[A-Za-z0-9_-]+")
@@ -199,7 +200,7 @@ def build(params):
         title += " · no push"
 
     command = shlex.join(wrapper + ["--"] + args)
-    estimate = len(levels) * reps * (warmup_s + steady_s + cooldown)
+    estimate = PRIME_S + len(levels) * reps * (warmup_s + steady_s + cooldown)
     if deploy:
         estimate += DEPLOY_ESTIMATE_S
     return command, title, estimate, clean
