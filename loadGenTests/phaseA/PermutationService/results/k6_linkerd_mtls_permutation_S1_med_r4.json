@@ -1,0 +1,18 @@
+{
+  "level": "med",
+  "duration": "120s",
+  "include_ai": false,
+  "scenarios": {
+    "permutation_generate": {
+      "rps_target": 200,
+      "reqs": 24001,
+      "fail_rate": 0,
+      "lat_avg_ms": 4.040451763051518,
+      "lat_p50_ms": 3.945608,
+      "lat_p90_ms": 4.34914,
+      "lat_p95_ms": 4.610063,
+      "lat_p99_ms": 5.080393,
+      "lat_max_ms": 50.904389
+    }
+  }
+}
