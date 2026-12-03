@@ -14,8 +14,15 @@
         kind: Namespace
         state: present
 
+    # No autoscaling: the default profile's HPAs (1-5 replicas, 80 % of a 100m CPU request) scaled
+    # the ingress gateway up to 5 replicas during the 30.11-03.12.2026 campaign, differently at each
+    # load level. Every configuration is measured with one ingress replica.
     - name: Install Istio Control Plane (Imperative CLI)
-      ansible.builtin.command: istioctl install --set profile=default -y --readiness-timeout 600s
+      ansible.builtin.command: >
+        istioctl install --set profile=default
+        --set values.gateways.istio-ingressgateway.autoscaleEnabled=false
+        --set values.pilot.autoscaleEnabled=false
+        -y --readiness-timeout 600s
 
     - name: Ensure thesis namespace exists with Istio injection label
       kubernetes.core.k8s:
