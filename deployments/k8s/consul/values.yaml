@@ -62,3 +62,14 @@ connectInject:
       # Same exposure model as the Istio ingress gateway: a NodePort assigned at install
       # time, resolved after every `make consul` and passed to the load tests with -u.
       serviceType: NodePort
+      # Same resources as the Istio ingress gateway. The chart default is a limit of 100m CPU /
+      # 100Mi: in the 30.11-03.12.2026 campaign C-S lost up to 78 % of its target rate in Phase B
+      # with the gateway's readiness probe timing out, so the limit was measured, not the mesh.
+      # One replica (the chart default), as for every other ingress.
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 2000m
+          memory: 1Gi
