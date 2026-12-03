@@ -42,6 +42,18 @@ SERVICES = {
     "video":            ("video-service-.*",                  "video-service"),
 }
 
+# The entry point of each configuration: (namespace, pod regex, container, sidecar container).
+# The Istio and Consul gateways are the proxy themselves (no sidecar); only the linkerd phase
+# meshes nginx. The Istio gateway also stays inside _controlplane (whole istio-system namespace).
+NGINX_INGRESS = ("ingress-nginx", "ingress-nginx-controller-.*", "controller")
+INGRESS = {
+    "baseline": NGINX_INGRESS + (None,),
+    "linkerd":  NGINX_INGRESS + ("linkerd-proxy",),
+    "istio":    ("istio-system", "istio-ingressgateway-.*", "istio-proxy", None),
+    "consul":   ("thesis-test", "api-gateway-.*", "api-gateway", None),
+}
+
+
 # k6 scenario -> host service (for latency rows). The AI host is off-cluster; its label depends on
 # whether it is an external dependency or a mesh member (--ai-mode, from common/ai_state.sh).
 AI_SERVICE = {"external": "ai-external", "mesh": "ai_rtx_in_mesh"}
@@ -126,8 +138,9 @@ def ns_total_mem(prom, ns, start, end):
     return prom_query(prom, "avg_over_time((%s)[%ds:5s])" % (inner, dur), end)
 
 
-def resource_row(base, prom, mesh, service, pod_re, app, start, end):
-    sc = SIDECAR.get(mesh)
+def resource_row(base, prom, mesh, service, pod_re, app, start, end, sidecar="mesh"):
+    """sidecar: a container name, None for no sidecar, or "mesh" for the mesh's own sidecar."""
+    sc = SIDECAR.get(mesh) if sidecar == "mesh" else sidecar
     row = dict(base)
     row.update({
         "row_type": "resource", "service": service, "scenario": "",
@@ -213,21 +226,10 @@ def main():
                    "app_mem_mib_mean":   ns_total_mem(args.prom, CONTROL_NS[args.mesh], args.start, args.end)})
         rows.append(cp)
 
-    # meshed nginx ingress controller (+ its sidecar in the linkerd phase)
-    ing = resource_row(base, args.prom, args.mesh, "_ingress",
-                       "ingress-nginx-controller-.*", "controller", args.start, args.end)
-    ing["ns"] = "ingress-nginx"
-    ing2 = dict(ing)
-    ing2["app_cpu_milli_mean"] = cpu_milli(args.prom, "ingress-nginx", "ingress-nginx-controller-.*",
-                                           "controller", args.start, args.end, "mean")
-    ing2["app_mem_mib_mean"] = mem_mib(args.prom, "ingress-nginx", "ingress-nginx-controller-.*",
-                                       "controller", args.start, args.end, "mean")
-    if SIDECAR.get(args.mesh):
-        ing2["sidecar_cpu_milli_mean"] = cpu_milli(args.prom, "ingress-nginx", "ingress-nginx-controller-.*",
-                                                   SIDECAR[args.mesh], args.start, args.end, "mean")
-        ing2["sidecar_mem_mib_mean"] = mem_mib(args.prom, "ingress-nginx", "ingress-nginx-controller-.*",
-                                               SIDECAR[args.mesh], args.start, args.end, "mean")
-    rows.append(ing2)
+    # the entry point: nginx (+ its sidecar under linkerd), or the mesh's own Envoy gateway
+    ing_ns, ing_pod, ing_app, ing_sidecar = INGRESS[args.mesh]
+    rows.append(resource_row(dict(base, ns=ing_ns), args.prom, args.mesh, "_ingress",
+                             ing_pod, ing_app, args.start, args.end, sidecar=ing_sidecar))
 
     # bare-metal AI host: AI containers, its mesh proxy (AI_MESH=1), the whole host
     rows += ai_host_rows(base, args.prom, args.mesh, args.start, args.end)

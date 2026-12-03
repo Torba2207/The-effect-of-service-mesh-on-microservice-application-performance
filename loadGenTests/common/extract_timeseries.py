@@ -25,6 +25,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True   # no __pycache__ in the clone (lg_campaign.sh needs a clean tree)
 import ai_host_metrics as aihost  # noqa: E402
+from collect_metrics import INGRESS  # noqa: E402
 
 SIDE = {"istio": "istio-proxy", "linkerd": "linkerd-proxy", "consul": "consul-dataplane", "baseline": None}
 SERVICES = {
@@ -54,14 +55,15 @@ def series_for_run(prom, mesh, start, end, step, ns):
     items = [(svc, pod, app, "app") for svc, (pod, app) in SERVICES.items()]
     if side:
         items += [(svc, pod, side, "sidecar") for svc, (pod, _) in SERVICES.items()]
-    # meshed ingress controller (+ proxy) and mesh control plane
-    items += [("_ingress", "ingress-nginx-controller-.*", "controller", "app")]
-    if side:
-        items += [("_ingress", "ingress-nginx-controller-.*", side, "sidecar")]
+    # the entry point: nginx (+ its sidecar under linkerd) or the mesh's own gateway
+    ing_ns, ing_pod, ing_app, ing_side = INGRESS[mesh]
+    items += [("_ingress", ing_pod, ing_app, "app")]
+    if ing_side:
+        items += [("_ingress", ing_pod, ing_side, "sidecar")]
     # (service, role, kind, expression)
     exprs = []
     for svc, pod, cont, role in items:
-        ns_ = "ingress-nginx" if svc == "_ingress" else ns
+        ns_ = ing_ns if svc == "_ingress" else ns
         sel = 'namespace="%s",pod=~"%s",container="%s"' % (ns_, pod, cont)
         exprs += [(svc, role, "cpu_cores", aihost.cpu_expr(sel, "1m")),
                   (svc, role, "mem_mib", aihost.mem_expr(sel))]

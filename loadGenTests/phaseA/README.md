@@ -486,10 +486,13 @@ Every run appends two kinds of rows, joined on `run_id`:
   (empty on baseline). All services are recorded on every run, not only the one under test, so
   spill-over onto neighbours is visible.
 
-  `_ingress` is always the **NGINX** ingress controller. Under Istio traffic enters through the
-  Envoy ingress gateway instead, which lives in `istio-system` and is therefore counted inside
-  `_controlplane`; the `_ingress` row is then near idle. Split the gateway out before comparing
-  ingress cost between Istio and the other configurations.
+  `_ingress` is the configuration's entry point: NGINX on baseline and Linkerd (there with its
+  `linkerd-proxy` in the sidecar columns), the Envoy ingress gateway on Istio, the API Gateway on
+  Consul (both in the `app_*` columns, no sidecar). The Istio gateway lives in `istio-system`, so it
+  is **also** counted inside `_controlplane`: subtract `_ingress` there to get istiod alone. Istio
+  and Consul rows taken before 03.12.2026 have an empty `_ingress` row, and NGINX rows before that
+  date have only the mean columns. Every ingress runs as one replica; the Istio and Consul gateways
+  are limited to 2000m CPU / 1Gi, NGINX has no limit.
 - **AI host rows** (when Prometheus scrapes the bare-metal AI host: `make ai-monitoring`; otherwise
   the collector prints a note and skips them). Same columns, from cAdvisor/node_exporter on the host
   (`common/ai_host_metrics.py`):
