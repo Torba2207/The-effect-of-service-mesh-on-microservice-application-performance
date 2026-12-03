@@ -1,0 +1,107 @@
+{
+  "level": "med",
+  "duration": "120s",
+  "include_ai": true,
+  "fib_n": 20000,
+  "scenarios": {
+    "permutation_generate": {
+      "rps_target": 100,
+      "reqs": 12001,
+      "fail_rate": 0,
+      "lat_avg_ms": 4.5496988230980975,
+      "lat_p50_ms": 4.30483,
+      "lat_p90_ms": 5.461887,
+      "lat_p95_ms": 6.442141,
+      "lat_p99_ms": 8.635639,
+      "lat_max_ms": 15.263311
+    },
+    "fibonacci_calculate": {
+      "rps_target": 80,
+      "reqs": 9600,
+      "fail_rate": 0,
+      "lat_avg_ms": 8.9030135778125,
+      "lat_p50_ms": 8.607626,
+      "lat_p90_ms": 9.830327200000001,
+      "lat_p95_ms": 11.045810949999996,
+      "lat_p99_ms": 14.211409100000004,
+      "lat_max_ms": 23.040677
+    },
+    "integration_calculate": {
+      "rps_target": 200,
+      "reqs": 24001,
+      "fail_rate": 0,
+      "lat_avg_ms": 1.2024188699637426,
+      "lat_p50_ms": 1.06311,
+      "lat_p90_ms": 1.510165,
+      "lat_p95_ms": 2.088729,
+      "lat_p99_ms": 3.703332,
+      "lat_max_ms": 10.549137
+    },
+    "filters_apply_image": {
+      "rps_target": 100,
+      "reqs": 12001,
+      "fail_rate": 0,
+      "lat_avg_ms": 7.39403050470795,
+      "lat_p50_ms": 7.110956,
+      "lat_p90_ms": 8.283543,
+      "lat_p95_ms": 9.180388,
+      "lat_p99_ms": 11.72539,
+      "lat_max_ms": 17.668468
+    },
+    "differential_solve": {
+      "rps_target": 200,
+      "reqs": 24001,
+      "fail_rate": 0,
+      "lat_avg_ms": 1.5719033967334677,
+      "lat_p50_ms": 1.358439,
+      "lat_p90_ms": 2.247189,
+      "lat_p95_ms": 3.032114,
+      "lat_p99_ms": 4.722218,
+      "lat_max_ms": 13.054334
+    },
+    "video_compress": {
+      "rps_target": 12,
+      "reqs": 1440,
+      "fail_rate": 0,
+      "lat_avg_ms": 282.8853088138888,
+      "lat_p50_ms": 278.9020455,
+      "lat_p90_ms": 296.9936526,
+      "lat_p95_ms": 304.8649463,
+      "lat_p99_ms": 321.1486011899999,
+      "lat_max_ms": 1840.959078
+    },
+    "ai_generate": {
+      "rps_target": 2,
+      "reqs": 241,
+      "fail_rate": 0,
+      "lat_avg_ms": 538.7802935435682,
+      "lat_p50_ms": 495.240557,
+      "lat_p90_ms": 769.725883,
+      "lat_p95_ms": 790.450019,
+      "lat_p99_ms": 845.8229111999999,
+      "lat_max_ms": 951.092406
+    },
+    "permutation_from_ai": {
+      "rps_target": 2,
+      "reqs": 240,
+      "fail_rate": 0,
+      "lat_avg_ms": 550.0085328833334,
+      "lat_p50_ms": 476.4585045,
+      "lat_p90_ms": 779.6908032,
+      "lat_p95_ms": 792.9487053499998,
+      "lat_p99_ms": 853.06544932,
+      "lat_max_ms": 955.807722
+    },
+    "filters_ai_matrix": {
+      "rps_target": 2,
+      "reqs": 241,
+      "fail_rate": 0,
+      "lat_avg_ms": 413.48368728215763,
+      "lat_p50_ms": 399.570361,
+      "lat_p90_ms": 441.793124,
+      "lat_p95_ms": 604.986691,
+      "lat_p99_ms": 638.6663553999999,
+      "lat_max_ms": 739.138515
+    }
+  }
+}
