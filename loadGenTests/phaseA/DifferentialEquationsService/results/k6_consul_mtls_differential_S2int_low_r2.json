@@ -1,0 +1,18 @@
+{
+  "level": "low",
+  "duration": "120s",
+  "include_ai": false,
+  "scenarios": {
+    "differential_solve": {
+      "rps_target": 200,
+      "reqs": 24001,
+      "fail_rate": 0,
+      "lat_avg_ms": 2.5528973334027696,
+      "lat_p50_ms": 2.542157,
+      "lat_p90_ms": 2.747806,
+      "lat_p95_ms": 2.821805,
+      "lat_p99_ms": 2.996736,
+      "lat_max_ms": 9.851976
+    }
+  }
+}
