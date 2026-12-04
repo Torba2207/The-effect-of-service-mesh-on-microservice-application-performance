@@ -1,0 +1,18 @@
+{
+  "level": "high",
+  "duration": "120s",
+  "include_ai": false,
+  "scenarios": {
+    "video_compress": {
+      "rps_target": 18,
+      "reqs": 2161,
+      "fail_rate": 0,
+      "lat_avg_ms": 285.74994394817264,
+      "lat_p50_ms": 276.484988,
+      "lat_p90_ms": 320.323232,
+      "lat_p95_ms": 343.610579,
+      "lat_p99_ms": 399.1457156,
+      "lat_max_ms": 648.821946
+    }
+  }
+}
